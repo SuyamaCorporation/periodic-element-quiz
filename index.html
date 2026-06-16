@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>元素周期表クイズ（1-50番）</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .opt-btn { transition: background-color 0.15s, transform 0.05s; }
+  .opt-btn:active { transform: scale(0.98); }
+  .opt-correct { background: rgba(34,197,94,0.2) !important; border-color: rgb(34,197,94) !important; }
+  .opt-wrong { background: rgba(239,68,68,0.2) !important; border-color: rgb(239,68,68) !important; }
+  .grp-1 { fill: #fde68a; } .grp-2 { fill: #fdba74; }
+  .grp-trans { fill: #fca5a5; } .grp-13 { fill: #d8b4fe; }
+  .grp-14 { fill: #c4b5fd; } .grp-15 { fill: #93c5fd; }
+  .grp-16 { fill: #86efac; } .grp-17 { fill: #fcd34d; }
+  .grp-18 { fill: #67e8f9; }
+  .el-cell text { font-family: ui-sans-serif, system-ui; pointer-events: none; }
+  .el-cell rect { stroke: #475569; stroke-width: 0.5; }
+  .el-cell.active rect { stroke: #2563eb; stroke-width: 1.8; }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<header class="bg-white shadow-sm border-b">
+  <div class="max-w-4xl mx-auto px-4 py-4">
+    <h1 class="text-xl sm:text-2xl font-bold">元素周期表クイズ（1-50番）</h1>
+    <p class="text-sm text-slate-600 mt-1">公知 元素 1-50 番（H〜Sn）の記号 ⇄ 名前 4 択。周期表 SVG（1-50 番のみ・幾何学的再現）・族/周期フィルタ・お気に入り 20</p>
+    <p class="text-xs text-slate-500 mt-1">出典: IUPAC 公知（元素記号・原子番号・族/周期の公知教育情報）・娯楽/教育用途</p>
+  </div>
+</header>
+
+<main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 space-y-4">
+  <section class="bg-white rounded-lg shadow p-4">
+    <div class="flex flex-wrap gap-2 items-center text-sm">
+      <label>出題:
+        <select id="modeSel" class="border rounded px-2 py-1">
+          <option value="sym2name">記号 → 名前</option>
+          <option value="name2sym">名前 → 記号</option>
+          <option value="mix">ミックス</option>
+        </select>
+      </label>
+      <label>族:
+        <select id="groupSel" class="border rounded px-2 py-1">
+          <option value="all">全て</option>
+          <option value="1">1 族</option>
+          <option value="2">2 族</option>
+          <option value="trans">遷移金属</option>
+          <option value="13">13 族</option>
+          <option value="14">14 族</option>
+          <option value="15">15 族</option>
+          <option value="16">16 族</option>
+          <option value="17">17 族</option>
+          <option value="18">18 族</option>
+        </select>
+      </label>
+      <label>周期:
+        <select id="periodSel" class="border rounded px-2 py-1">
+          <option value="all">全て</option>
+          <option value="1">1</option><option value="2">2</option>
+          <option value="3">3</option><option value="4">4</option>
+          <option value="5">5</option>
+        </select>
+      </label>
+      <label class="flex items-center gap-1">
+        <input id="favOnly" type="checkbox"> お気に入りのみ
+      </label>
+      <button id="resetSessionBtn" class="ml-auto text-sm border rounded px-3 py-1 hover:bg-slate-100">セッション リセット</button>
+    </div>
+  </section>
+
+  <section class="bg-white rounded-lg shadow p-4">
+    <div class="flex justify-between text-xs text-slate-500 mb-2">
+      <span id="progressLabel">本問: 0 問目</span>
+      <span id="statLabel">累計 0/0 (0%)</span>
+    </div>
+    <div class="mb-2">
+      <span id="hintTag" class="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600"></span>
+      <button id="favBtn" type="button" class="ml-2 text-sm border rounded px-3 py-1" aria-label="お気に入り">☆</button>
+    </div>
+    <h2 id="questionText" class="text-lg sm:text-xl font-semibold mb-4" aria-live="polite">読込中…</h2>
+    <div id="options" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+    <div id="feedback" class="mt-3 text-sm" aria-live="polite"></div>
+    <div class="mt-4 flex gap-2">
+      <button id="nextBtn" class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-4 py-2 rounded" disabled>次の問題</button>
+      <button id="skipBtn" class="border text-sm px-4 py-2 rounded hover:bg-slate-100">スキップ</button>
+    </div>
+  </section>
+
+  <section class="bg-white rounded-lg shadow p-4">
+    <h2 class="font-semibold mb-2">周期表 SVG（1-50 番のみ）</h2>
+    <svg id="periodicSvg" viewBox="0 0 360 100" class="w-full bg-slate-50 rounded border" role="img" aria-label="1-50番元素 周期表"></svg>
+    <p class="text-xs text-slate-500 mt-2">f ブロック（La/Ac 以下）は省略。1-50 番のみ表示。</p>
+  </section>
+
+  <section class="bg-white rounded-lg shadow p-4">
+    <h2 class="font-semibold mb-2">30 日学習履歴</h2>
+    <svg id="histChart" viewBox="0 0 600 140" class="w-full border border-slate-200 rounded bg-slate-50" role="img" aria-label="30日学習履歴"></svg>
+    <div class="mt-2 text-xs text-slate-500">青=正解 / 赤=不正解（日次）</div>
+  </section>
+
+  <section class="bg-white rounded-lg shadow p-4">
+    <h2 class="font-semibold mb-2">お気に入り（最大 20）</h2>
+    <div id="favList" class="text-sm text-slate-600">なし</div>
+  </section>
+
+  <footer class="text-xs text-slate-500 pt-4 border-t">
+    ローカル処理のみ・外部送信なし。localStorage キー prefix <code>app667_</code>
+  </footer>
+</main>
+
+<script>
+'use strict';
+const STORAGE_KEY = 'app667_state';
+const MAX_FAV = 20;
+
+// 1-50番元素 (IUPAC 公知): 原子番号, 記号, 日本語名, 族(1/2/trans/13-18), 周期, 周期表 (col,row)
+const ELEMENTS = [
+  {z:1, s:'H', n:'水素', g:'1', p:1, col:1, row:1},
+  {z:2, s:'He', n:'ヘリウム', g:'18', p:1, col:18, row:1},
+  {z:3, s:'Li', n:'リチウム', g:'1', p:2, col:1, row:2},
+  {z:4, s:'Be', n:'ベリリウム', g:'2', p:2, col:2, row:2},
+  {z:5, s:'B', n:'ホウ素', g:'13', p:2, col:13, row:2},
+  {z:6, s:'C', n:'炭素', g:'14', p:2, col:14, row:2},
+  {z:7, s:'N', n:'窒素', g:'15', p:2, col:15, row:2},
+  {z:8, s:'O', n:'酸素', g:'16', p:2, col:16, row:2},
+  {z:9, s:'F', n:'フッ素', g:'17', p:2, col:17, row:2},
+  {z:10, s:'Ne', n:'ネオン', g:'18', p:2, col:18, row:2},
+  {z:11, s:'Na', n:'ナトリウム', g:'1', p:3, col:1, row:3},
+  {z:12, s:'Mg', n:'マグネシウム', g:'2', p:3, col:2, row:3},
+  {z:13, s:'Al', n:'アルミニウム', g:'13', p:3, col:13, row:3},
+  {z:14, s:'Si', n:'ケイ素', g:'14', p:3, col:14, row:3},
+  {z:15, s:'P', n:'リン', g:'15', p:3, col:15, row:3},
+  {z:16, s:'S', n:'硫黄', g:'16', p:3, col:16, row:3},
+  {z:17, s:'Cl', n:'塩素', g:'17', p:3, col:17, row:3},
+  {z:18, s:'Ar', n:'アルゴン', g:'18', p:3, col:18, row:3},
+  {z:19, s:'K', n:'カリウム', g:'1', p:4, col:1, row:4},
+  {z:20, s:'Ca', n:'カルシウム', g:'2', p:4, col:2, row:4},
+  {z:21, s:'Sc', n:'スカンジウム', g:'trans', p:4, col:3, row:4},
+  {z:22, s:'Ti', n:'チタン', g:'trans', p:4, col:4, row:4},
+  {z:23, s:'V', n:'バナジウム', g:'trans', p:4, col:5, row:4},
+  {z:24, s:'Cr', n:'クロム', g:'trans', p:4, col:6, row:4},
+  {z:25, s:'Mn', n:'マンガン', g:'trans', p:4, col:7, row:4},
+  {z:26, s:'Fe', n:'鉄', g:'trans', p:4, col:8, row:4},
+  {z:27, s:'Co', n:'コバルト', g:'trans', p:4, col:9, row:4},
+  {z:28, s:'Ni', n:'ニッケル', g:'trans', p:4, col:10, row:4},
+  {z:29, s:'Cu', n:'銅', g:'trans', p:4, col:11, row:4},
+  {z:30, s:'Zn', n:'亜鉛', g:'trans', p:4, col:12, row:4},
+  {z:31, s:'Ga', n:'ガリウム', g:'13', p:4, col:13, row:4},
+  {z:32, s:'Ge', n:'ゲルマニウム', g:'14', p:4, col:14, row:4},
+  {z:33, s:'As', n:'ヒ素', g:'15', p:4, col:15, row:4},
+  {z:34, s:'Se', n:'セレン', g:'16', p:4, col:16, row:4},
+  {z:35, s:'Br', n:'臭素', g:'17', p:4, col:17, row:4},
+  {z:36, s:'Kr', n:'クリプトン', g:'18', p:4, col:18, row:4},
+  {z:37, s:'Rb', n:'ルビジウム', g:'1', p:5, col:1, row:5},
+  {z:38, s:'Sr', n:'ストロンチウム', g:'2', p:5, col:2, row:5},
+  {z:39, s:'Y', n:'イットリウム', g:'trans', p:5, col:3, row:5},
+  {z:40, s:'Zr', n:'ジルコニウム', g:'trans', p:5, col:4, row:5},
+  {z:41, s:'Nb', n:'ニオブ', g:'trans', p:5, col:5, row:5},
+  {z:42, s:'Mo', n:'モリブデン', g:'trans', p:5, col:6, row:5},
+  {z:43, s:'Tc', n:'テクネチウム', g:'trans', p:5, col:7, row:5},
+  {z:44, s:'Ru', n:'ルテニウム', g:'trans', p:5, col:8, row:5},
+  {z:45, s:'Rh', n:'ロジウム', g:'trans', p:5, col:9, row:5},
+  {z:46, s:'Pd', n:'パラジウム', g:'trans', p:5, col:10, row:5},
+  {z:47, s:'Ag', n:'銀', g:'trans', p:5, col:11, row:5},
+  {z:48, s:'Cd', n:'カドミウム', g:'trans', p:5, col:12, row:5},
+  {z:49, s:'In', n:'インジウム', g:'13', p:5, col:13, row:5},
+  {z:50, s:'Sn', n:'スズ', g:'14', p:5, col:14, row:5},
+];
+
+let state = loadState();
+let currentQ = null;
+let answered = false;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && p.history) return p;
+    }
+  } catch (e) {}
+  return { favorites: [], history: [], totalC: 0, totalT: 0 };
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function filteredEls() {
+  const g = document.getElementById('groupSel').value;
+  const p = document.getElementById('periodSel').value;
+  const favOnly = document.getElementById('favOnly').checked;
+  let list = ELEMENTS.slice();
+  if (g !== 'all') list = list.filter(e => e.g === g);
+  if (p !== 'all') list = list.filter(e => String(e.p) === p);
+  if (favOnly) list = list.filter(e => state.favorites.includes(e.z));
+  return list;
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function nextQuestion() {
+  answered = false;
+  const pool = filteredEls();
+  if (pool.length < 4) {
+    document.getElementById('questionText').textContent = '対象 4 元素未満です（フィルタを緩めてください）';
+    document.getElementById('options').innerHTML = '';
+    document.getElementById('feedback').textContent = '';
+    document.getElementById('hintTag').textContent = '';
+    highlightInPeriodic(null);
+    return;
+  }
+  const el = pool[Math.floor(Math.random() * pool.length)];
+  let mode = document.getElementById('modeSel').value;
+  if (mode === 'mix') mode = Math.random() < 0.5 ? 'sym2name' : 'name2sym';
+  const askSym = mode === 'sym2name';
+  const correct = askSym ? el.n : el.s;
+  const others = shuffle(ELEMENTS.filter(x => x.z !== el.z)).slice(0, 3).map(x => askSym ? x.n : x.s);
+  const opts = shuffle([correct, ...others]);
+  currentQ = { el, correct, mode };
+  document.getElementById('questionText').textContent = askSym
+    ? `元素記号「${el.s}」(原子番号 ${el.z}) の名前は？`
+    : `「${el.n}」(原子番号 ${el.z}) の元素記号は？`;
+  document.getElementById('hintTag').textContent = `周期 ${el.p} / 族 ${el.g === 'trans' ? '遷移' : el.g}`;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('nextBtn').disabled = true;
+  updateFavBtn();
+  renderOptions(opts, correct);
+  updateProgress();
+  highlightInPeriodic(el.z);
+}
+
+function renderOptions(opts, correct) {
+  const wrap = document.getElementById('options');
+  wrap.innerHTML = '';
+  opts.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'opt-btn border rounded px-3 py-2 text-left hover:bg-slate-50';
+    b.textContent = `${i+1}. ${o}`;
+    b.setAttribute('aria-label', `選択肢 ${o}`);
+    b.addEventListener('click', () => choose(o, correct, wrap));
+    wrap.appendChild(b);
+  });
+}
+
+function choose(picked, correct, wrap) {
+  if (answered) return;
+  answered = true;
+  const ok = picked === correct;
+  wrap.querySelectorAll('button').forEach(b => {
+    const v = b.textContent.replace(/^\d+\. /, '');
+    if (v === correct) b.classList.add('opt-correct');
+    if (v === picked && !ok) b.classList.add('opt-wrong');
+    b.disabled = true;
+  });
+  document.getElementById('feedback').innerHTML = ok
+    ? `<span class="text-green-700">○ 正解！</span>`
+    : `<span class="text-red-700">× 不正解 — 正解は <b>${correct}</b></span>`;
+  state.totalT += 1;
+  if (ok) state.totalC += 1;
+  state.history.push({at: new Date().toISOString(), z: currentQ.el.z, ok});
+  if (state.history.length > 1000) state.history.splice(0, state.history.length - 1000);
+  saveState();
+  renderHistory();
+  updateProgress();
+  document.getElementById('nextBtn').disabled = false;
+}
+
+function updateProgress() {
+  document.getElementById('progressLabel').textContent = `本問: ${state.totalT} 問目`;
+  const rate = state.totalT ? Math.round(state.totalC / state.totalT * 100) : 0;
+  document.getElementById('statLabel').textContent = `累計 ${state.totalC}/${state.totalT} (${rate}%)`;
+}
+
+function toggleFav() {
+  if (!currentQ) return;
+  const z = currentQ.el.z;
+  const idx = state.favorites.indexOf(z);
+  if (idx >= 0) state.favorites.splice(idx, 1);
+  else {
+    if (state.favorites.length >= MAX_FAV) { alert('お気に入り上限 ' + MAX_FAV); return; }
+    state.favorites.push(z);
+  }
+  saveState();
+  updateFavBtn();
+  renderFavList();
+}
+function updateFavBtn() {
+  if (!currentQ) return;
+  const fav = state.favorites.includes(currentQ.el.z);
+  const btn = document.getElementById('favBtn');
+  btn.textContent = fav ? '★ お気に入り解除' : '☆ お気に入り追加';
+}
+
+function renderFavList() {
+  const wrap = document.getElementById('favList');
+  if (!state.favorites.length) { wrap.textContent = 'なし'; return; }
+  wrap.innerHTML = state.favorites.map(z => {
+    const el = ELEMENTS.find(x => x.z === z);
+    if (!el) return '';
+    return `<span class="inline-block mr-2 mb-1 px-2 py-0.5 rounded bg-yellow-50 border border-yellow-200">${el.z}. ${el.s} ${el.n}</span>`;
+  }).join('');
+}
+
+function renderPeriodic() {
+  const svg = document.getElementById('periodicSvg');
+  const W = 18, H = 18, GAP = 1;
+  let g = '';
+  ELEMENTS.forEach(el => {
+    const x = (el.col - 1) * (W + GAP);
+    const y = (el.row - 1) * (H + GAP);
+    const cls = el.g === 'trans' ? 'grp-trans' : 'grp-' + el.g;
+    g += `<g class="el-cell" data-z="${el.z}" tabindex="0" role="button" aria-label="${el.n}">
+      <rect x="${x}" y="${y}" width="${W}" height="${H}" rx="1.5" class="${cls}"></rect>
+      <text x="${x+W/2}" y="${y+9}" text-anchor="middle" font-size="3.5" fill="#475569">${el.z}</text>
+      <text x="${x+W/2}" y="${y+14.5}" text-anchor="middle" font-size="6" font-weight="bold" fill="#0f172a">${el.s}</text>
+    </g>`;
+  });
+  svg.innerHTML = g;
+  svg.querySelectorAll('.el-cell').forEach(node => {
+    node.addEventListener('click', () => focusEl(parseInt(node.dataset.z, 10)));
+    node.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusEl(parseInt(node.dataset.z, 10)); }
+    });
+  });
+}
+
+function focusEl(z) {
+  const el = ELEMENTS.find(x => x.z === z);
+  if (!el) return;
+  alert(`原子番号 ${el.z}: ${el.s} (${el.n}) — 周期 ${el.p} / 族 ${el.g === 'trans' ? '遷移金属' : el.g}`);
+}
+
+function highlightInPeriodic(z) {
+  document.querySelectorAll('.el-cell').forEach(c => c.classList.toggle('active', parseInt(c.dataset.z,10) === z));
+}
+
+function renderHistory() {
+  const svg = document.getElementById('histChart');
+  const W = 600, H = 140, PAD = 24;
+  const days = [];
+  const today = new Date(); today.setHours(0,0,0,0);
+  for (let i = 29; i >= 0; i--) {
+    days.push(new Date(today.getTime() - i * 86400000).toISOString().slice(0, 10));
+  }
+  const okC = days.map(d => state.history.filter(h => h.at.slice(0,10) === d && h.ok).length);
+  const ngC = days.map(d => state.history.filter(h => h.at.slice(0,10) === d && !h.ok).length);
+  const max = Math.max(1, ...okC, ...ngC);
+  const stepX = (W - 2*PAD) / days.length;
+  const bw = stepX * 0.4;
+  let bars = '';
+  okC.forEach((v, i) => {
+    const x = PAD + i * stepX;
+    const h = (v / max) * (H - 2*PAD);
+    bars += `<rect x="${x}" y="${H-PAD-h}" width="${bw}" height="${h}" fill="#3b82f6"></rect>`;
+  });
+  ngC.forEach((v, i) => {
+    const x = PAD + i * stepX + bw;
+    const h = (v / max) * (H - 2*PAD);
+    bars += `<rect x="${x}" y="${H-PAD-h}" width="${bw}" height="${h}" fill="#ef4444"></rect>`;
+  });
+  svg.innerHTML = `
+    <line x1="${PAD}" y1="${H-PAD}" x2="${W-PAD}" y2="${H-PAD}" stroke="#cbd5e1" />
+    <text x="${PAD-4}" y="${PAD+6}" text-anchor="end" font-size="9" fill="#64748b">${max}</text>
+    <text x="${PAD-4}" y="${H-PAD}" text-anchor="end" font-size="9" fill="#64748b">0</text>
+    <text x="${PAD}" y="${H-6}" font-size="9" fill="#64748b">${days[0]}</text>
+    <text x="${W-PAD}" y="${H-6}" text-anchor="end" font-size="9" fill="#64748b">${days[days.length-1]}</text>
+    ${bars}
+  `;
+}
+
+function resetSession() {
+  if (!confirm('累計統計と学習履歴をリセットしますか？（お気に入りは保持）')) return;
+  state.history = []; state.totalC = 0; state.totalT = 0;
+  saveState();
+  renderHistory(); updateProgress(); nextQuestion();
+}
+
+document.getElementById('nextBtn').addEventListener('click', nextQuestion);
+document.getElementById('skipBtn').addEventListener('click', nextQuestion);
+document.getElementById('favBtn').addEventListener('click', toggleFav);
+document.getElementById('modeSel').addEventListener('change', nextQuestion);
+document.getElementById('groupSel').addEventListener('change', nextQuestion);
+document.getElementById('periodSel').addEventListener('change', nextQuestion);
+document.getElementById('favOnly').addEventListener('change', nextQuestion);
+document.getElementById('resetSessionBtn').addEventListener('click', resetSession);
+
+renderPeriodic();
+renderFavList();
+renderHistory();
+nextQuestion();
+</script>
+</body>
+</html>
